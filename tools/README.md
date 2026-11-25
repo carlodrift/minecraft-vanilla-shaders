@@ -81,7 +81,7 @@ For each core fragment program, this builds a pack that makes the vanilla progra
 
 ## `agent/ShaderTestAgent.java`
 
-A Java agent that `launch.py --script` loads into the game. Besides `world`, `command` and `screenshot`, it can hold keys (`key forward on`, to walk with the view bobbing; `key sneak on`), switch to third person (`camera third`), log the player's and the camera's positions and the camera's rotation (`position`), and install a datapack in the test world (`datapack FOLDER`, then `/reload`). It creates a fresh test world (flat, or a normal world with a given seed), runs commands, hides the HUD, takes screenshots with the game's own screenshot function, and quits. No mod is installed and no OS screen-capture permission is needed. The script format is in the file's header.
+A Java agent that `launch.py --script` loads into the game. Besides `world`, `command` and `screenshot`, it can hold keys (`key forward on`, to walk with the view bobbing; `key sneak on`), switch to third person (`camera third`), log the player's and the camera's positions and the camera's rotation (`position`), install a datapack in the test world (`datapack FOLDER`, then `/reload`), and set the tab list's header from a JSON text component (`tabheader FILE`; hold the list with `key playerlist on`, which shows in singleplayer once an objective is in the list slot). It creates a fresh test world (flat, or a normal world with a given seed), runs commands, hides the HUD, takes screenshots with the game's own screenshot function, and quits. No mod is installed and no OS screen-capture permission is needed. The script format is in the file's header.
 
 ## `examples.py`
 

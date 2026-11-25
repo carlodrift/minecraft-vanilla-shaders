@@ -26,7 +26,9 @@ import java.util.concurrent.CompletableFuture;
  *   hud off|on            hide or show the HUD (like F1)
  *   inventory             open the player's inventory screen (closed by the next world action or quit)
  *   packs                 open the resource pack screen (to see the packs' icons)
- *   key forward on|off    hold or release the walk-forward key (also jump, sprint, sneak, left, right, back)
+ *   key forward on|off    hold or release the walk-forward key (also jump, sprint, sneak, left, right, back,
+ *                         playerlist: the tab list, shown in singleplayer if an objective is in the list slot)
+ *   tabheader <file>      set the tab list's header to the text component in this JSON file
  *   camera first|third    first-person view, or third person from behind (like F5)
  *   position              log the player's position, its block and the camera's position
  *   datapack <folder>     copy a datapack folder into the world's datapacks/ and run /reload, which enables it
@@ -78,6 +80,7 @@ public class ShaderTestAgent {
                             case "jump" -> mc.options.keyJump;
                             case "sprint" -> mc.options.keySprint;
                             case "sneak" -> mc.options.keyShift;
+                            case "playerlist" -> mc.options.keyPlayerList;
                             default -> throw new IllegalArgumentException("unknown key: " + k[0]);
                         };
                         onGameThread(mc, () -> mapping.setDown(k[1].equals("on")));
@@ -86,6 +89,12 @@ public class ShaderTestAgent {
                         ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON));
                     case "position" -> onGameThread(mc, () -> log("player " + mc.player.position() + " block " + mc.player.blockPosition()
                         + " camera " + mc.gameRenderer.mainCamera().position() + " yaw " + mc.gameRenderer.mainCamera().yRot() + " pitch " + mc.gameRenderer.mainCamera().xRot()));
+                    case "tabheader" -> {
+                        var json = com.google.gson.JsonParser.parseString(Files.readString(Path.of(arg)));
+                        var header = net.minecraft.network.chat.ComponentSerialization.CODEC
+                            .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+                        onGameThread(mc, () -> mc.gui.hud.getTabList().setHeader(header));
+                    }
                     case "datapack" -> {
                         Path source = Path.of(arg);
                         Path target = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR)
