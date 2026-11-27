@@ -7,7 +7,7 @@ Recurring tricks of vanilla shader packs, checked in 26.3. Each one links to the
 - **Know what you are drawing:** [Mark texels in a texture](#mark-texels-in-a-texture), [Pass data from a datapack](#pass-data-from-a-datapack), [Tell the GUI from the world](#tell-the-gui-from-the-world), [Isolate an element of the GUI](#isolate-an-element-of-the-gui), [Detect the Nether](#detect-the-nether)
 - **Read the state of the world:** [Camera, world position and field of view](#camera-world-position-and-field-of-view), [Read light levels](#read-light-levels), [Animate](#animate)
 - **Change the rendering:** [Change the color of translucent things (Improved Transparency)](#change-the-color-of-translucent-things-improved-transparency), [Change something everywhere: replace a vanilla include](#change-something-everywhere-replace-a-vanilla-include), [Displace geometry](#displace-geometry), [Wave plants](#wave-plants), [Restyle glowing outlines](#restyle-glowing-outlines)
-- **Post effects:** [Tag pixels for a post effect](#tag-pixels-for-a-post-effect), [Send a value or a position to a post effect](#send-a-value-or-a-position-to-a-post-effect), [Give post effects the camera: a data bus](#give-post-effects-the-camera-a-data-bus), [Read depth in a post effect](#read-depth-in-a-post-effect), [Reconstruct positions in a post effect](#reconstruct-positions-in-a-post-effect), [Mark translucent surfaces for a post effect: water](#mark-translucent-surfaces-for-a-post-effect-water), [Relight terrain in a post effect](#relight-terrain-in-a-post-effect), [Shadows in screen space](#shadows-in-screen-space), [Reuse the previous frame](#reuse-the-previous-frame), [Tell the hand from the world in a post effect](#tell-the-hand-from-the-world-in-a-post-effect), [Print text in a post effect](#print-text-in-a-post-effect), [A top-down map: draw terrain a second time](#a-top-down-map-draw-terrain-a-second-time)
+- **Post effects:** [Tag pixels for a post effect](#tag-pixels-for-a-post-effect), [Send a value or a position to a post effect](#send-a-value-or-a-position-to-a-post-effect), [Give post effects the camera: a data bus](#give-post-effects-the-camera-a-data-bus), [Particles as writers](#particles-as-writers), [Read depth in a post effect](#read-depth-in-a-post-effect), [Reconstruct positions in a post effect](#reconstruct-positions-in-a-post-effect), [Mark translucent surfaces for a post effect: water](#mark-translucent-surfaces-for-a-post-effect-water), [Relight terrain in a post effect](#relight-terrain-in-a-post-effect), [Shadows in screen space](#shadows-in-screen-space), [Reuse the previous frame](#reuse-the-previous-frame), [Tell the hand from the world in a post effect](#tell-the-hand-from-the-world-in-a-post-effect), [Print text in a post effect](#print-text-in-a-post-effect), [A top-down map: draw terrain a second time](#a-top-down-map-draw-terrain-a-second-time)
 
 ## Mark texels in a texture
 
@@ -182,6 +182,20 @@ Post effects have no `ProjMat` and no view matrix, so they can't turn depth into
 - **The post effect decodes the column, then paints it over.** View direction of a pixel: `inverse(proj) * vec4(ndc, 1, 1)`. World direction: `transpose(mat3(view))` times that.
 
 The sky and the sun have no depth test and no depth write, and are drawn first ([How a frame is drawn](rendering.md#frame-order)), so whatever they write is overwritten by later draws unless those discard. There is no bus where the sky disc isn't drawn: the post effect must check the marker first.
+
+## Particles as writers
+
+The [data bus](#give-post-effects-the-camera-a-data-bus) is written by the sky disc, which then no longer draws the sky. Particles sent by a datapack can write a bus instead, and leave the sky alone. [particle-bus](../examples/particle-bus/) carries the view direction this way, and draws a compass with it.
+
+What the game does with particles *(code, 26.3)*:
+- **`particle ... force <player>` reaches only that player,** and the client creates the particle whatever its "Particles" option is (`overrideLimiter`). Without `force`, "Minimal" drops it.
+- **A particle is drawn only if its position is in view** (`pointInFrustum`), wherever its vertex shader then moves its quad. Several particles around the eyes, in random directions, keep at least one in view.
+- **Dust is opaque** (`opaque_particle`: no blending, depth written and tested). It multiplies its color by random factors, so a channel at 0 stays exactly 0: pure blue (0, 0, 1) is a key a vertex shader can test exactly. It lives `max(lifetime × scale, 1)` ticks: `scale` 0.1 gives 1 to 4.
+- **Some particles keep an exact color, but they are translucent:** `entity_effect` and `flash`. `tinted_leaves` keeps it and is opaque, but lives 300 ticks. `trail` scales each channel by 0.875 to 1.125.
+
+Moved to the near plane (NDC z 0.999), an opaque particle's quad wins the depth test against everything drawn after it with one: water, weather, clouds, Improved Transparency. Only what is drawn without a depth test has to discard the bus column: `entity` and `item` (the first-person hand), `position_tex_color` (screen effects such as the underwater overlay) and `oit_composite`. `position_tex_color` can't use includes: declare the `Projection` block in the shader itself (observed: it loads and works).
+
+The heading needs no forward vector: `ModelViewMat`'s first row is the camera's right vector, horizontal because the view has no roll, so it stays defined looking straight up or down (observed).
 
 ## Read depth in a post effect
 

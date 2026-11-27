@@ -30,6 +30,7 @@ Each experiment is a directory with an experiment.json:
         "seed": 20261017,              # a normal world with this seed instead of the flat one, the camera in
                                        # spectator mode on the surface near 0 0 (commands then move it)
         "options": {"improvedTransparency": "true"},   # options.txt entries
+        "datapack": "datapack",        # a datapack folder of the experiment, installed in the test world first
         "quick": ["tp @s ~ ~ ~ ~5 ~"],  # run 50 ms apart right before the screenshot
         "inventory": true,             # open the inventory screen for the screenshot
         "log_pass": ["regex that must appear in the log"],
@@ -191,6 +192,9 @@ def run_game(exp, exp_dir, pack, backend, gamedir, env, sodium=None):
         script = os.path.join(gamedir, "script.txt")
         with open(script, "w") as f:
             f.write(SCENE if "seed" not in scene else SEEDED_SCENE.format(seed=scene["seed"]))
+            if scene.get("datapack"):
+                # Copied into the world's datapacks/, then /reload enables it (the test agent's "datapack").
+                f.write(f"datapack {os.path.abspath(os.path.join(exp_dir, scene['datapack']))}\nwait 3\n")
             if scene.get("hud"):
                 f.write("hud on\n")
             for command in scene.get("commands", []):
@@ -229,9 +233,12 @@ def run_game(exp, exp_dir, pack, backend, gamedir, env, sodium=None):
         return "not loaded", "", device
     if scene is not None:
         shot = os.path.join(gamedir, "screenshots", "experiment.png")
-        if os.path.exists(shot):
-            target = os.path.join(exp_dir, f"{backend}{'-sodium' if sodium else ''}.png")
-            subprocess.run(["sips", "-Z", "640", shot, "--out", target], capture_output=True)
+        if not os.path.exists(shot):
+            # The script stopped before its screenshot (a failed agent action, a crash): not a pass.
+            m = re.search(r"\[shader-test-agent\] failed: (.*)", log)
+            return "fail", ("no screenshot: " + m.group(1)[:160]) if m else "no screenshot", device
+        target = os.path.join(exp_dir, f"{backend}{'-sodium' if sodium else ''}.png")
+        subprocess.run(["sips", "-Z", "640", shot, "--out", target], capture_output=True)
         for pattern in scene.get("log_fail", []):
             m = re.search(pattern + ".*", log)
             if m:

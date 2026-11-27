@@ -1,0 +1,134 @@
+{
+  "title": "Particle bus: dust sent by a datapack to each player carries the view direction to a post effect, which draws a compass; the sky stays intact",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/pbus/shaders/include/bus.glsl",
+      "content": "#ifndef PBUS_GLSL\n#define PBUS_GLSL\n\n// The particle bus: two pixels at the bottom of column x = 0 carry the camera's heading from\n// core/particle to a post effect.\n//\n// The datapack sends each player, every tick, tiny pure blue dust particles around their eyes\n// (particle ... force @s: that player only). Dust multiplies its color by random factors, so red and\n// green stay exactly 0: particle.vsh recognizes them by that, and moves their quad onto the strip,\n// at the near plane. particle.fsh writes row 0, the marker (magenta), and row 1, the heading\n// (turns clockwise from north, 24 bits in RGB). Rows count from the bottom of the screen, which is\n// texel row 0 in a post effect.\n//\n// Dust is drawn by opaque_particle: no blending, depth written and tested. At the near plane the strip\n// wins the depth test against everything drawn after it. What is drawn without a depth test (the\n// first-person hand, the screen effects) discards its fragments in column 0 instead.\n\n#define PBUS_ROWS 2\n\nbool pbus_is_writer(vec4 color) {\n    return color.r == 0.0 && color.g == 0.0 && color.b > 0.4;\n}\n\n// Turns clockwise from north (-z). The view's first row is the camera's right vector, always\n// horizontal (no roll), even looking straight up or down; facing is that vector turned 90 degrees.\nfloat pbus_heading(mat4 view) {\n    vec3 right = vec3(view[0][0], view[1][0], view[2][0]);\n    vec2 facing = vec2(right.z, -right.x);   // (x, z)\n    return fract(atan(facing.x, -facing.y) / 6.2831853 + 1.0);\n}\n\nvec3 pbus_pack(float turns) {\n    uint v = uint(fract(turns) * 16777216.0);\n    return vec3(float(v >> 16u), float((v >> 8u) & 255u), float(v & 255u)) / 255.0;\n}\n\nfloat pbus_unpack(vec3 rgb) {\n    uvec3 b = uvec3(round(rgb * 255.0));\n    return float((b.r << 16u) | (b.g << 8u) | b.b) / 16777216.0;\n}\n\n#endif\n"
+    },
+    {
+      "path": "assets/minecraft/shaders/core/particle.vsh",
+      "vanilla": "assets/minecraft/shaders/core/particle.vsh",
+      "edits": [
+        {
+          "find": "#include <minecraft:sample_lightmap.glsl>\n",
+          "replace": "#include <minecraft:sample_lightmap.glsl>\n#include <minecraft:globals.glsl>\n#include <pbus:bus.glsl>\n"
+        },
+        {
+          "find": "layout(location = 3) out vec4 vertexColor;\n",
+          "replace": "layout(location = 3) out vec4 vertexColor;\n// The bus row this fragment writes (interpolated over the strip), -1 for other particles.\nlayout(location = 4) out float busRow;\nlayout(location = 5) flat out float busHeading;\n"
+        },
+        {
+          "find": "    vertexColor = Color * sample_lightmap(Sampler2, UV2);\n",
+          "replace": "    vertexColor = Color * sample_lightmap(Sampler2, UV2);\n\n    busRow = -1.0;\n    busHeading = 0.0;\n    if (pbus_is_writer(Color)) {\n        // The quad's corners in vertex order, (0,0) (1,0) (1,1) (0,1): front-facing. Column 0, rows 0 to\n        // PBUS_ROWS, at the near plane (depth is reversed: 1 is near).\n        int i = gl_VertexIndex % 4;\n        vec2 pixel = vec2(i == 1 || i == 2 ? 1.0 : 0.0, i >= 2 ? float(PBUS_ROWS) : 0.0);\n        gl_Position = vec4(-1.0 + 2.0 * pixel / ScreenSize, 0.999, 1.0);\n        busRow = pixel.y;\n        busHeading = pbus_heading(ModelViewMat);   // the same on every vertex: a flat value is safe\n    }\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/particle.fsh",
+      "vanilla": "assets/minecraft/shaders/core/particle.fsh",
+      "edits": [
+        {
+          "find": "#include <minecraft:oit.glsl>\n",
+          "replace": "#include <minecraft:oit.glsl>\n#include <pbus:bus.glsl>\n"
+        },
+        {
+          "find": "layout(location = 3) in vec4 vertexColor;\n",
+          "replace": "layout(location = 3) in vec4 vertexColor;\nlayout(location = 4) in float busRow;\nlayout(location = 5) flat in float busHeading;\n"
+        },
+        {
+          "find": "void main() {\n    vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;\n",
+          "replace": "void main() {\n    if (busRow >= 0.0) {\n        // Before the alpha test: the dust's sprite is mostly transparent at its corners.\n        #ifndef OIT_ALPHA_ONLY\n        fragColor = int(busRow) == 0 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(pbus_pack(busHeading), 1.0);\n        #endif\n        return;\n    }\n    vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/entity.fsh",
+      "vanilla": "assets/minecraft/shaders/core/entity.fsh",
+      "edits": [
+        {
+          "find": "#extension GL_ARB_separate_shader_objects : require\n",
+          "replace": "#extension GL_ARB_separate_shader_objects : require\n#include <minecraft:projection.glsl>\n"
+        },
+        {
+          "find": "void main() {\n",
+          "replace": "void main() {\n    if (gl_FragCoord.x < 1.0 && ProjMat[2][3] != 0.0) { discard; }   // the particle bus (pbus:bus.glsl)\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/item.fsh",
+      "vanilla": "assets/minecraft/shaders/core/item.fsh",
+      "edits": [
+        {
+          "find": "#extension GL_ARB_separate_shader_objects : require\n",
+          "replace": "#extension GL_ARB_separate_shader_objects : require\n#include <minecraft:projection.glsl>\n"
+        },
+        {
+          "find": "void main() {\n",
+          "replace": "void main() {\n    if (gl_FragCoord.x < 1.0 && ProjMat[2][3] != 0.0) { discard; }   // the particle bus (pbus:bus.glsl)\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/position_tex_color.fsh",
+      "vanilla": "assets/minecraft/shaders/core/position_tex_color.fsh",
+      "edits": [
+        {
+          "find": "#extension GL_ARB_separate_shader_objects : require\n",
+          "replace": "#extension GL_ARB_separate_shader_objects : require\n\nlayout(std140) uniform Projection {\n    mat4 ProjMat;\n};\n"
+        },
+        {
+          "find": "void main() {\n",
+          "replace": "void main() {\n    if (gl_FragCoord.x < 1.0 && ProjMat[2][3] != 0.0) { discard; }   // the particle bus (pbus:bus.glsl)\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/oit_composite.fsh",
+      "vanilla": "assets/minecraft/shaders/core/oit_composite.fsh",
+      "edits": [
+        {
+          "find": "#extension GL_ARB_separate_shader_objects : require\n",
+          "replace": "#extension GL_ARB_separate_shader_objects : require\n#include <minecraft:projection.glsl>\n"
+        },
+        {
+          "find": "void main() {\n",
+          "replace": "void main() {\n    if (gl_FragCoord.x < 1.0 && ProjMat[2][3] != 0.0) { discard; }   // the particle bus (pbus:bus.glsl)\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/pbus/shaders/post/fullscreen.vsh",
+      "content": "#version 330\n#extension GL_ARB_separate_shader_objects : require\n\n// Full-screen triangle for post passes, shipped with the pack.\nlayout(location = 0) out vec2 texCoord;\n\nvoid main() {\n    vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);\n    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);\n    texCoord = uv;\n}\n"
+    },
+    {
+      "path": "assets/pbus/shaders/post/heading.fsh",
+      "content": "#version 330\n#extension GL_ARB_separate_shader_objects : require\n\n#include <pbus:bus.glsl>\n\n// This frame's heading from the bus, or the last one when no dust was drawn this frame (none in view,\n// or none arrived yet). Alpha 1 once a heading has arrived.\nuniform sampler2D MainSampler;\nuniform sampler2D HistorySampler;\n\nlayout(location = 0) in vec2 texCoord;\nlayout(location = 0) out vec4 fragColor;\n\nvoid main() {\n    vec3 marker = round(texelFetch(MainSampler, ivec2(0, 0), 0).rgb * 255.0);\n    fragColor = marker == vec3(255.0, 0.0, 255.0)\n        ? vec4(texelFetch(MainSampler, ivec2(0, 1), 0).rgb, 1.0)\n        : texelFetch(HistorySampler, ivec2(0, 0), 0);\n}\n"
+    },
+    {
+      "path": "assets/pbus/shaders/post/copy.fsh",
+      "content": "#version 330\n#extension GL_ARB_separate_shader_objects : require\n\n// Keep this frame's heading for the next one.\nuniform sampler2D InSampler;\n\nlayout(location = 0) in vec2 texCoord;\nlayout(location = 0) out vec4 fragColor;\n\nvoid main() {\n    fragColor = texelFetch(InSampler, ivec2(0, 0), 0);\n}\n"
+    },
+    {
+      "path": "assets/pbus/shaders/post/compass.fsh",
+      "content": "#version 330\n#extension GL_ARB_separate_shader_objects : require\n\n#include <minecraft:globals.glsl>\n#include <pbus:bus.glsl>\n\n// A compass in the top-right corner: its needle points north, turned by the heading the bus carried.\nuniform sampler2D MainSampler;\nuniform sampler2D HeadingSampler;\n\nlayout(location = 0) in vec2 texCoord;\nlayout(location = 0) out vec4 fragColor;\n\n// Inside a needle of half-length len and half-width w along dir: a thin diamond.\nbool inNeedle(vec2 p, vec2 dir, float len, float w) {\n    float t = dot(p, dir);\n    float side = abs(dot(p, vec2(-dir.y, dir.x)));\n    return t >= 0.0 && t <= len && side <= w * (1.0 - t / len);\n}\n\nvoid main() {\n    ivec2 pixel = ivec2(texCoord * ScreenSize);\n    // Column 0 carries the bus, and the hand and the screen effects leave it out: show its neighbour.\n    fragColor = vec4(texelFetch(MainSampler, ivec2(max(pixel.x, 1), pixel.y), 0).rgb, 1.0);\n\n    float scale = float(max(1, min(int(ScreenSize.x) / 320, int(ScreenSize.y) / 240)));   // \"Auto\" GUI scale\n    float radius = 24.0 * scale;\n    vec2 center = ScreenSize - vec2(radius + 6.0 * scale);\n    vec2 p = vec2(pixel) + 0.5 - center;   // y up\n    float r = length(p);\n    if (r > radius) {\n        return;\n    }\n    fragColor.rgb = mix(fragColor.rgb, vec3(0.06, 0.07, 0.09), 0.75);\n    if (r > radius - 1.5 * scale) {\n        fragColor.rgb = vec3(0.85, 0.82, 0.74);   // rim\n        return;\n    }\n    vec4 stored = texelFetch(HeadingSampler, ivec2(0, 0), 0);\n    if (stored.a < 0.5) {\n        return;   // no heading yet (no datapack): an empty dial\n    }\n    // Facing heading h, north lies at -h from straight up.\n    float h = pbus_unpack(stored.rgb) * 6.2831853;\n    vec2 north = vec2(-sin(h), cos(h));\n    float len = radius - 4.0 * scale, w = 4.0 * scale;\n    if (inNeedle(p, north, len, w)) {\n        fragColor.rgb = vec3(0.86, 0.16, 0.13);\n    } else if (inNeedle(p, -north, len, w)) {\n        fragColor.rgb = vec3(0.92, 0.92, 0.9);\n    }\n}\n"
+    },
+    {
+      "path": "assets/minecraft/post_effect/end_of_frame.json",
+      "content": "{\n  \"targets\": {\n    \"heading\": {\n      \"width\": 1,\n      \"height\": 1,\n      \"persistent\": true\n    },\n    \"heading_next\": {\n      \"width\": 1,\n      \"height\": 1\n    }\n  },\n  \"passes\": [\n    {\n      \"vertex_shader\": \"pbus:post/fullscreen\",\n      \"fragment_shader\": \"pbus:post/heading\",\n      \"inputs\": [\n        {\n          \"sampler_name\": \"Main\",\n          \"target\": \"minecraft:main\"\n        },\n        {\n          \"sampler_name\": \"History\",\n          \"target\": \"heading\"\n        }\n      ],\n      \"output\": \"heading_next\"\n    },\n    {\n      \"vertex_shader\": \"pbus:post/fullscreen\",\n      \"fragment_shader\": \"pbus:post/copy\",\n      \"inputs\": [\n        {\n          \"sampler_name\": \"In\",\n          \"target\": \"heading_next\"\n        }\n      ],\n      \"output\": \"heading\"\n    },\n    {\n      \"vertex_shader\": \"pbus:post/fullscreen\",\n      \"fragment_shader\": \"pbus:post/compass\",\n      \"inputs\": [\n        {\n          \"sampler_name\": \"Main\",\n          \"target\": \"minecraft:main\"\n        },\n        {\n          \"sampler_name\": \"Heading\",\n          \"target\": \"heading_next\"\n        }\n      ],\n      \"output\": \"minecraft:main\"\n    }\n  ]\n}\n"
+    }
+  ],
+  "scene": {
+    "seed": 20261017,
+    "datapack": "datapack",
+    "hud": true,
+    "commands": [
+      "tp @s ~ ~12 ~ -135 25"
+    ],
+    "log_fail": [
+      "Failed to load post chain",
+      "Failed to apply post effect"
+    ]
+  }
+}

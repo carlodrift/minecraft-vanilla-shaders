@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Particle bus: sends each player the dust that carries their view direction",
+    "min_format": 121,
+    "max_format": 121
+  }
+}
