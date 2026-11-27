@@ -96,6 +96,8 @@ There are two kinds of inputs. Each one becomes a sampler named `<sampler_name>S
 
 Two inputs of one pass cannot share a `sampler_name` *(code)*.
 
+**Any size works,** not only powers of two: a 1080 × 1080 map and a 7 × 7 sprite both load and sample correctly (observed). Texture inputs have no mipmaps: to show a large image small, average several samples across each screen pixel, or it shimmers. Averaging a grid of samples (4 × 4) also keeps a turned pixel-art sprite sharp without stair-stepped edges.
+
 **A texture input comes out upside down** with the usual full-screen `texCoord` (below, and vanilla's). The top row of the PNG lands at the bottom of the screen, on both backends (exp 64). To show it the right way up, sample `vec2(texCoord.x, 1.0 - texCoord.y)`. Targets don't have this problem: `minecraft:main` and your own targets read straight.
 
 ### `uniforms`

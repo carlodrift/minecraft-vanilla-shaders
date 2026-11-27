@@ -82,6 +82,9 @@ bool netherLighting = Light1_Direction.y < 0.0 && ProjMat[2][3] != 0.0;
 | Player's feet | the camera's position minus 1.62 in `y`: right when standing, flying or in spectator mode, in first person | [coordinates](../examples/coordinates/) |
 | Vertical field of view | `degrees(2.0 * atan(1.0 / ProjMat[1][1]))`: 70 with the default FOV option, more when flying or sprinting (dynamic FOV is in `ProjMat`) | [exp 73](../experiments/73-fov-from-projection/), [data-bus](../examples/data-bus/) |
 
+- **The camera is the player's eyes only in first person.** In third person it is moved back by the `camera_distance` attribute (4 blocks), times the player's scale, closer when a block is in the way; in the front view it is turned round as well *(code: `Camera`)*. So `CameraBlockPos` and `CameraOffset` give the camera, not the player. The player's own model is drawn only then (or while sleeping) *(code: `LevelExtractor`)*: its presence is a third-person signal a core shader could use, not tested.
+- **What hiding the HUD (F1) changes before the post effects:** only the first-person hand (also absent in third person, in spectator mode and while sleeping), the totem animation, and the F3 crosshair *(code: `GameRenderer.renderItemInHand`, `ScreenEffectRenderer`)*. A post effect has no direct way to know: the hand's absence is the only trace, and it is ambiguous.
+
 In `entity.vsh`, the `PER_FACE_LIGHTING` variants (`entity_cutout` and others: mobs, for example) output `vertexPerFaceColorFront` and `vertexPerFaceColorBack` instead of `vertexColor`. An effect on the vertex color has to change both outputs, or it won't show on most mobs.
 
 ## Read light levels
@@ -193,7 +196,7 @@ What the game does with particles *(code, 26.3)*:
 - **Dust is opaque** (`opaque_particle`: no blending, depth written and tested). It multiplies its color by random factors, so a channel at 0 stays exactly 0: pure blue (0, 0, 1) is a key a vertex shader can test exactly. It lives `max(lifetime × scale, 1)` ticks: `scale` 0.1 gives 1 to 4.
 - **Some particles keep an exact color, but they are translucent:** `entity_effect` and `flash`. `tinted_leaves` keeps it and is opaque, but lives 300 ticks. `trail` scales each channel by 0.875 to 1.125.
 
-Moved to the near plane (NDC z 0.999), an opaque particle's quad wins the depth test against everything drawn after it with one: water, weather, clouds, Improved Transparency. Only what is drawn without a depth test has to discard the bus column: `entity` and `item` (the first-person hand), `position_tex_color` (screen effects such as the underwater overlay) and `oit_composite`. `position_tex_color` can't use includes: declare the `Projection` block in the shader itself (observed: it loads and works).
+Moved to the near plane (NDC z 0.999), an opaque particle's quad wins the depth test against everything drawn after it with one: water, weather, clouds, Improved Transparency. Only what is drawn without a depth test has to discard the bus column: `entity` and `item` (the first-person hand), `position_tex_color` (screen effects such as the underwater overlay) and `oit_composite`. Vanilla's `position_tex_color` has no includes (its header: it is used at startup, before resource packs exist). Declaring the `Projection` block in the shader itself works (observed). Whether an include works there in a pack wasn't tested.
 
 The heading needs no forward vector: `ModelViewMat`'s first row is the camera's right vector, horizontal because the view has no roll, so it stays defined looking straight up or down (observed).
 

@@ -32,7 +32,7 @@ float turns = fract(atan(facing.x, -facing.y) / 6.2831853 + 1.0);   // clockwise
 
 **4. Nothing drawn later can cover it.** Dust is drawn by the `opaque_particle` pipeline: no blending, depth written and tested. At the near plane, the strip wins the depth test against everything drawn after it with one: water, weather, clouds, and translucent particles with Improved Transparency. What is drawn without a depth test discards its fragments in column 0, as in the data bus:
 - `entity` and `item`: the first-person hand and held items;
-- `position_tex_color`: the screen effects (under water, on fire, inside a block). It can't use includes, so it declares the `Projection` block itself;
+- `position_tex_color`: the screen effects (under water, on fire, inside a block). Vanilla's has no includes (it is used at startup), so the example declares the `Projection` block in it directly;
 - `oit_composite`.
 
 The GUI is left alone: it is orthographic, and drawn after the post effect anyway.
