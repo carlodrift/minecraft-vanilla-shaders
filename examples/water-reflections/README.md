@@ -39,7 +39,6 @@ if ((int(gl_FragCoord.x) & 1) == 0 && sea_is_water(textureColor, seaTint)) {
 - **The depth of the water is unknown**, so shallow and deep water look alike.
 - **No geometric waves**: the surface stays flat, and the waves only exist in the post effect. Moving the water's vertices would need the same motion in Sodium's terrain shader, whose only clock starts at a different moment in each region: a wave across the sea tears at the regions' borders ([exp 82](../../experiments/82-sodium-region-clock-late/)).
 - **Nothing changes from underwater**, where the post effects do nothing.
-- **Improved Transparency** draws water through other passes, which don't write markers (not tested).
 
 ## With Sodium
 

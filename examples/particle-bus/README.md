@@ -16,7 +16,7 @@ execute as @a at @s anchored eyes positioned ^ ^ ^ run particle minecraft:dust{c
 
 The facts that make this work, from the 26.3 code ([Techniques](../../docs/techniques.md#particles-as-writers)):
 - **`force @s` sends them to that player only,** and the client creates them whatever its "Particles" option is.
-- **A particle is drawn only if its position is in view.** The quad that the shader moves elsewhere doesn't count. With 40 particles in random directions, at least one is nearly always in view, and the post effect keeps the last value for the frames where none is.
+- **A particle is drawn only if its position is in view.** The quad that the shader moves elsewhere doesn't count. The datapack sends 40 in random directions around the eyes, and the post effect keeps the last value for the frames where none is drawn.
 - **Dust multiplies its color by random factors,** so pure blue keeps red and green at exactly 0. That is the key `particle.vsh` looks for.
 - **`scale` 0.1 makes it live 1 to 4 ticks** (`max(lifetime × scale, 1)`), so particles don't pile up.
 
@@ -30,7 +30,7 @@ float turns = fract(atan(facing.x, -facing.y) / 6.2831853 + 1.0);   // clockwise
 
 **3. `particle.fsh` writes the bus:** a magenta marker in row 0, and the heading as 24 bits in row 1. This happens before the alpha test, because the dust sprite is transparent in its corners.
 
-**4. Nothing drawn later can cover it.** Dust is drawn by the `opaque_particle` pipeline: no blending, depth written and tested. At the near plane, the strip wins the depth test against everything drawn after it with one: water, weather, clouds, and translucent particles with Improved Transparency. What is drawn without a depth test discards its fragments in column 0, as in the data bus:
+**4. What is drawn later.** Dust is drawn by the `opaque_particle` pipeline: no blending, depth written and tested. At the near plane, the strip wins the depth test against everything drawn after it with one *(pipeline states: [pipelines.json](../../reference/26.3/pipelines.json))*. The example also discards column 0 in what is drawn without a depth test, as the data bus does:
 - `entity` and `item`: the first-person hand and held items;
 - `position_tex_color`: the screen effects (under water, on fire, inside a block). Vanilla's has no includes (it is used at startup), so the example declares the `Projection` block in it directly;
 - `oit_composite`.
@@ -44,13 +44,11 @@ The GUI is left alone: it is orthographic, and drawn after the post effect anywa
 - **This example:** on OpenGL and Vulkan, and on both with Sodium 0.9.2. Sodium needs no edit, since terrain takes no part.
 - **The same mechanism, in a minimap pack** made with it (same writer, same protections): the heading survived the first-person hand with a shield, being under water, on fire and inside a block, third person, and Improved Transparency. It followed nine quick 40-degree turns, with a screenshot 0.1 s after each.
 
-Which of the protected programs would actually cover the bus without its discard was not tested.
 
 ## Limits
 
-- **It needs a datapack (or a plugin) on the server,** sending one packet per player per tick.
-- **Only the view's heading travels:** it is enough for a compass or a map. More values would need more rows, written the same way.
-- **Pure blue dust from anything else is taken for the bus:** it disappears from the world and writes its own heading, which is the same, so nothing breaks.
+- **It needs a datapack (or a plugin) on the server.**
+- **Only the view's heading travels.**
 - **Column x = 0 of the screen** shows its neighbour, a line one pixel wide.
 
 ## Try it

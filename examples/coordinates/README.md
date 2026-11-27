@@ -41,7 +41,7 @@ With Sodium 0.9.2, the example works unchanged, since it changes no terrain shad
 - **Sneaking, swimming, crawling and gliding lower the eyes.** The eye height is then 1.27 for sneaking and 0.4 for the others, and the `scale` attribute multiplies them all *(code: `Avatar`)*, so `y` reads one block too low when sneaking on a block and a block or two too low in the other poses. A post effect can't tell the poses apart. The camera also moves smoothly between the two heights, over a few ticks.
 - **In third person, the coordinates are the camera's:** 4 blocks behind the player by default (the `camera_distance` attribute), closer when a wall is in the way *(code: `Camera`)*. Nothing tells a post effect which view is on.
 - **The post effect runs before the GUI**, so F1 doesn't hide the coordinates, and screenshots include them. Menus, the chat and the debug screen are drawn over them.
-- **The coordinates are interpolated** between ticks, as the camera is. The debug screen prints the position of the last tick instead *(code: `DebugEntryPosition`)*, so while moving the two can differ by a block at the moment one is crossed.
+- **The coordinates are interpolated** between ticks, as the camera is. The debug screen prints the position of the last tick instead *(code: `DebugEntryPosition`)*.
 
 ## Try it
 

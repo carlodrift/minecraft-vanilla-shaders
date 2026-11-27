@@ -29,14 +29,13 @@ What it took, observed in game on OpenGL and Vulkan:
 
 ## Limits
 
-- **The heading only updates while the camera's own column is captured.** Right after that teleport, before the chunks loaded, the arrow and the north dot kept the old heading. Looking straight up from the ground can probably do the same, since the section below the camera may be skipped (not checked).
+- **The heading only updates while the camera's own column is captured.** Right after that teleport, before the chunks loaded, the arrow and the north dot kept the old heading.
 - **Regions repeat every 2048 blocks:** a jump of exactly that much shows the memory of the old place.
 - **The map is sized in screen pixels**, not by the GUI scale: on a 4K screen it is half as big as on a 1080p one. Status effect icons, in the top-right corner of the GUI, are drawn over it.
-- **Only the Overworld makes sense.** In the Nether the map shows the bedrock roof, the topmost blocks. The End has no sky light, so its whole map should read as deep water (not checked).
+- **Only the Overworld makes sense.** In the Nether the map shows the bedrock roof, the topmost blocks.
 - **Logs lying down, and other models turned on their side by a blockstate, are missing**: their map face is dropped, and the block below has none either, since it is covered. The map keeps what it had there, or stays dark (observed with `oak_log[axis=x]`).
-- **Items show the extra face.** Block items use the block models, and the `item` program can't tell the map face apart, since its positions are already transformed. Inside opaque blocks it is hidden. Through glass or leaves it should show as a second layer under the top (not checked).
+- **Items show the extra face.** Block items use the block models, and the `item` program can't tell the map face apart, since its positions are already transformed. Inside opaque blocks it is hidden.
 - **The coordinates have the limits of the [coordinates](../coordinates/#limits) example:** one block too low when sneaking, the camera's position in third person.
-- **The memory is lost** when the pack reloads (not checked), and is kept from one world to the next unless the regions differ.
 
 ## With Sodium
 
