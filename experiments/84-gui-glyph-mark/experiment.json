@@ -810,7 +810,7 @@
   "scene": {
     "hud": true,
     "commands": [
-      "bossbar add exp:t [{text:\"aaaa\",font:\"exp:mark\"},{text:\" vs \"},{text:\"bbbb\",font:\"exp:mark\"}]",
+      "bossbar add exp:t [{text:\"aaaa\",font:\"exp:mark\"},{text:\" vs \",font:\"minecraft:default\"},{text:\"bbbb\",font:\"exp:mark\"}]",
       "bossbar set exp:t players @a"
     ]
   }

@@ -1,0 +1,23 @@
+{
+  "title": "A code 1/255 from white is still exact: text colored (254, 255, 255) is recognized by `text.vsh` and turned gold, white text (255, 255, 255) is left alone",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c == ivec3(254, 255, 255)) {\n        vertexColor = vec4(1.0, 0.75, 0.2, Color.a);\n    }\n#endif\n}\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t [{text:\"CODED \",color:\"#FEFFFF\"},{text:\"WHITE\",color:\"#FFFFFF\"}]",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}

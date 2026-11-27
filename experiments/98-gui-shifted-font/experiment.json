@@ -1,0 +1,16 @@
+{
+  "title": "Copies of the vanilla font with their ascent lowered by 0 to 8 (generated from the game's own font) place ordinary text at any height on a single line: one title reads as a staircase going down 2 px a step",
+  "expect": "pass",
+  "files": [
+    {
+      "script": "experiments/98-gui-shifted-font/shift_font.py"
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t [{text:\"t0 \",font:\"exp:t0\"},{text:\"t2 \",font:\"exp:t2\"},{text:\"t4 \",font:\"exp:t4\"},{text:\"t6 \",font:\"exp:t6\"},{text:\"t8 \",font:\"exp:t8\"}]",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}
