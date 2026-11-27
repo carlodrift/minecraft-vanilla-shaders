@@ -312,6 +312,10 @@ A boss bar's title is a line of GUI text the server controls, so it can carry a 
 
 Hide the bar itself by emptying the sprites of one color (`gui/sprites/boss_bar/pink_background.png` and `pink_progress.png`) and using that color. [Exp 89](../experiments/89-bossbar-carrier/) does both: no bar is drawn, and a 0-wide title, placed from the middle of the screen, lands in the top-left corner. [bossbar-hud](../examples/bossbar-hud/) builds a small HUD this way: anchors at the corners, a palette, and shadows that follow their glyphs.
 
+### The tab list header, another carrier
+
+The header of the tab list (sent per player by the server) is GUI text too, shown while the player holds the key. Its layout *(code: `PlayerTabOverlay`)*: from y = 10 GUI px, one line every 9 px, each line centered on its own width, wrapped at the screen's width − 50, drawn with a shadow, over a translucent box as tall as the lines. Unlike a boss bar title it has many lines: a glyph declared at 9 ascents (`7 - k`, k = 0 to 8), placed on line `y / 9`, reaches any height, where a boss bar needs one ascent per pixel. Padding every line to the same width with negative and positive spaces makes them all start at the same x. A full-screen map built this way, from font glyphs alone, showed its tiles, lines and markers where expected in the 26.3 client (in a pack made with it, header loaded by the test agent's `tabheader`); `core/text` can then move or recolor its glyphs like any other GUI text.
+
 ## Tell the hand from the world in a post effect
 
 The first-person hand and held items are merged into the depth a post effect reads, with their own projection ([How a frame is drawn](rendering.md#frame-order)): at 1 to 2 blocks, like the ground at one's feet, so depth alone can't tell them apart. Without care, the hand casts screen-space shadows on the ground, gets occlusion, and leaves trails in temporal effects.

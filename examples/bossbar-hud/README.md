@@ -20,7 +20,7 @@ The factor 4 is for the shadow. The game draws it as a second glyph at a quarter
 
 **4. `text.vsh` moves each glyph** to its anchor, keeping its offset from the middle of the screen. The anchors come from the GUI size, `2 / ProjMat[0][0]` by `-2 / ProjMat[1][1]` ([exp 85](../../experiments/85-gui-size-from-projmat/)). The palette index goes to `text.fsh` in a `flat` varying, the same on the four vertices ([exp 91](../../experiments/91-gui-flat-varying-quad/)), which colors the glyph with it, a quarter as bright for a shadow.
 
-Checked on OpenGL and Vulkan. Sodium changes nothing here: it doesn't draw the GUI.
+Checked on OpenGL and Vulkan, and on Vulkan with Sodium 0.9.2: the same, since Sodium doesn't draw the GUI.
 
 ## Limits
 
