@@ -2,7 +2,7 @@
 
 A guide to writing core and post-processing shaders for Minecraft Java Edition **26.3** with a resource pack, no mods.
 
-Every statement here is either checked against the game's code, reproduced by an [experiment](experiments/) you can run yourself, or explicitly marked as unverified.
+Every statement here is either checked against the game's code or reproduced by an [experiment](experiments/) you can run yourself. What hasn't been checked isn't written.
 
 ## Contents
 
