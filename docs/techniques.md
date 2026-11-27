@@ -310,7 +310,7 @@ A boss bar's title is a line of GUI text the server controls, so it can carry a 
 - one line, never wrapped: to place glyphs at any height, give them one `ascent` per pixel;
 - no more bars once the next would pass a third of the GUI height.
 
-Hide the bar itself by emptying the sprites of one color (`gui/sprites/boss_bar/pink_background.png` and `pink_progress.png`) and using that color. [Exp 89](../experiments/89-bossbar-carrier/) does both: no bar is drawn, and a 0-wide title, placed from the middle of the screen, lands in the top-left corner.
+Hide the bar itself by emptying the sprites of one color (`gui/sprites/boss_bar/pink_background.png` and `pink_progress.png`) and using that color. [Exp 89](../experiments/89-bossbar-carrier/) does both: no bar is drawn, and a 0-wide title, placed from the middle of the screen, lands in the top-left corner. [bossbar-hud](../examples/bossbar-hud/) builds a small HUD this way: anchors at the corners, a palette, and shadows that follow their glyphs.
 
 ## Tell the hand from the world in a post effect
 
