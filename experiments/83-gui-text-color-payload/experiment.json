@@ -1,0 +1,23 @@
+{
+  "title": "In the GUI, a text's exact color reaches `text.vsh` byte for byte: blue 240 marks the glyphs, red and green carry 0x12 and 0x34 (green: decoded right; red: a different payload)",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c.b == 240) {\n        vertexColor = (c.r == 0x12 && c.g == 0x34) ? vec4(0.2, 1.0, 0.2, Color.a) : vec4(1.0, 0.2, 0.2, Color.a);\n    }\n#endif\n}\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t [{text:\"PAYLOAD \",color:\"#1234F0\"},{text:\"OTHER \",color:\"#1335F0\"},{text:\"PLAIN\",color:\"#FFFFFF\"}]",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}

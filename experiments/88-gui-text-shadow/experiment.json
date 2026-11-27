@@ -1,0 +1,23 @@
+{
+  "title": "The GUI text shadow is the same glyph at a quarter of the color, rounded down: #FF00F0 casts (63, 0, 60), which `text.vsh` recognizes (shadow green; red if the color differs)",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c == ivec3(255, 0, 240)) {\n        vertexColor = vec4(1.0, 1.0, 1.0, Color.a);\n    } else if (c.b >= 55 && c.b <= 65 && c.g < 5) {\n        vertexColor = c == ivec3(63, 0, 60) ? vec4(0.2, 1.0, 0.2, Color.a) : vec4(1.0, 0.2, 0.2, Color.a);\n    }\n#endif\n}\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t {text:\"SHADOW\",color:\"#FF00F0\"}",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}

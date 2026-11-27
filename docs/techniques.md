@@ -7,6 +7,7 @@ Recurring tricks of vanilla shader packs, checked in 26.3. Each one links to the
 - **Know what you are drawing:** [Mark texels in a texture](#mark-texels-in-a-texture), [Pass data from a datapack](#pass-data-from-a-datapack), [Tell the GUI from the world](#tell-the-gui-from-the-world), [Isolate an element of the GUI](#isolate-an-element-of-the-gui), [Detect the Nether](#detect-the-nether)
 - **Read the state of the world:** [Camera, world position and field of view](#camera-world-position-and-field-of-view), [Read light levels](#read-light-levels), [Animate](#animate)
 - **Change the rendering:** [Change the color of translucent things (Improved Transparency)](#change-the-color-of-translucent-things-improved-transparency), [Change something everywhere: replace a vanilla include](#change-something-everywhere-replace-a-vanilla-include), [Displace geometry](#displace-geometry), [Wave plants](#wave-plants), [Restyle glowing outlines](#restyle-glowing-outlines)
+- **The HUD:** [Draw on the HUD with core/text](#draw-on-the-hud-with-coretext), [Carry a HUD in a boss bar](#carry-a-hud-in-a-boss-bar)
 - **Post effects:** [Tag pixels for a post effect](#tag-pixels-for-a-post-effect), [Send a value or a position to a post effect](#send-a-value-or-a-position-to-a-post-effect), [Give post effects the camera: a data bus](#give-post-effects-the-camera-a-data-bus), [Particles as writers](#particles-as-writers), [Read depth in a post effect](#read-depth-in-a-post-effect), [Reconstruct positions in a post effect](#reconstruct-positions-in-a-post-effect), [Mark translucent surfaces for a post effect: water](#mark-translucent-surfaces-for-a-post-effect-water), [Relight terrain in a post effect](#relight-terrain-in-a-post-effect), [Shadows in screen space](#shadows-in-screen-space), [Reuse the previous frame](#reuse-the-previous-frame), [Tell the hand from the world in a post effect](#tell-the-hand-from-the-world-in-a-post-effect), [Print text in a post effect](#print-text-in-a-post-effect), [A top-down map: draw terrain a second time](#a-top-down-map-draw-terrain-a-second-time)
 
 ## Mark texels in a texture
@@ -285,6 +286,31 @@ A [persistent target](post-effects.md#targets) keeps its content from one frame 
 - **A persistent target starts cleared to transparent black:** write alpha 1 into it, and treat alpha 0 as "no previous frame yet".
 
 [temporal-accumulation](../examples/temporal-accumulation/) blends each frame with the reprojected previous result, clamped to the current neighbourhood so that nothing trails. Core shaders have no frame counter to jitter the projection with, so this smooths noise and shimmering, but doesn't anti-alias still edges.
+
+## Draw on the HUD with core/text
+
+GUI text is drawn by `core/text` with `IS_GUI` (`pipeline/gui_text`), after the post effects: F1 hides it, and it follows the real GUI scale. A server can write glyphs from its own font there (a boss bar title, the action bar, the tab list) and the shader can move, turn and recolor them. Checked on OpenGL and Vulkan:
+
+- **The color is a 24-bit payload.** A GUI text's color reaches `text.vsh` byte for byte: blue 240 can mark the glyphs, red and green carry data ([exp 83](../experiments/83-gui-text-color-payload/)). Every GUI text with that color is affected, the chat line repeating it included, so reserve codes nothing else uses. Then set `vertexColor` yourself: the color was data.
+- **A mark in the glyph's texture tells your glyphs apart cheaply.** `text.vsh` can read the font atlas: an alpha-1 texel in each corner of the glyph's image is found with `texelFetch(Sampler0)` around `UV0` ([exp 84](../experiments/84-gui-glyph-mark/)). Test the color first, so ordinary text costs no texture read. An alpha-1 texel never shows, since `text.fsh` discards alpha below 0.1. The glyph was RGBA: grayscale fonts go through `gui_text_grayscale`, which reads `.rrrr` *(code)*, not tested with a mark.
+- **The GUI size comes from the projection:** `vec2(2.0 / ProjMat[0][0], -2.0 / ProjMat[1][1])`, in GUI pixels ([exp 85](../experiments/85-gui-size-from-projmat/)). Anchor glyphs to the corners from it.
+- **The GUI pass knows nothing of the camera.** `ModelViewMat` has no rotation there, whatever the view, but it does have a translation ([exp 86](../experiments/86-gui-modelview/)). A view direction has to come from elsewhere: from the server in a text color, or into a post effect through a [particle bus](#particles-as-writers).
+- **Glyphs can be moved, turned and cut:** compute the new position in `text.vsh`, pass a coordinate in a varying, and `discard` in `text.fsh` outside a shape ([exp 87](../experiments/87-gui-glyph-rotate-clip/)). A rotating radar is built this way.
+- **The shadow is a second glyph,** at a quarter of the color rounded down: #FF00F0 casts (63, 0, 60) ([exp 88](../experiments/88-gui-text-shadow/)). It is not recognized by the code of the main glyph, so it stays where the text was (seen in exps 85, 87 and 89). Recognize it by its quarter code, then move it with the glyph or put its four corners on one point. Or turn it off from the server: `shadow_color` 0, since 1.21.4.
+- **`gl_VertexIndex % 4` doesn't name the same corner in every draw.** It was the same for every glyph of one line, but the chat's copy of that line had another mapping ([exp 90](../experiments/90-gui-text-quad-corners/)). Find a corner from the glyph itself instead: its UV against the texture's marks, for instance.
+- **A `flat` varying is safe only with the same value on the four vertices.** Each triangle of a glyph takes the value of one of its vertices, and which one differs between OpenGL and Vulkan: the two halves swap ([exp 91](../experiments/91-gui-flat-varying-quad/)).
+
+Building the font *(code: `BitmapProvider`)*: a bitmap glyph's width is its rightmost column with a non-zero alpha, and it advances by that width + 1; its `ascent` can't exceed its `height`; and it must fit a 256 × 256 font atlas page. A texel of alpha 1 in the last column pins the width without showing. A `space` provider gives exact advances, negative ones included, to place glyphs horizontally.
+
+## Carry a HUD in a boss bar
+
+A boss bar's title is a line of GUI text the server controls, so it can carry a whole HUD for the shader above to place. How the game lays boss bars out *(code: `BossHealthOverlay`)*:
+- bars at y = 12 GUI px, then every 19 px; each title 9 px above its bar (y = 3, 22, 41...);
+- each title centered on its own width: a title whose total advance is 0 (glyphs, then a negative space) starts exactly at the middle of the screen, a fixed origin for the shader;
+- one line, never wrapped: to place glyphs at any height, give them one `ascent` per pixel;
+- no more bars once the next would pass a third of the GUI height.
+
+Hide the bar itself by emptying the sprites of one color (`gui/sprites/boss_bar/pink_background.png` and `pink_progress.png`) and using that color. [Exp 89](../experiments/89-bossbar-carrier/) does both: no bar is drawn, and a 0-wide title, placed from the middle of the screen, lands in the top-left corner.
 
 ## Tell the hand from the world in a post effect
 

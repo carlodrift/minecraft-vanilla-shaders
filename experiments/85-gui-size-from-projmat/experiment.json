@@ -1,0 +1,23 @@
+{
+  "title": "In `text.vsh`, the GUI size is `2 / ProjMat[0][0]` by `-2 / ProjMat[1][1]`: marked glyphs moved by it land in the bottom-right corner",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c.b == 240) {\n        vec2 gui = vec2(2.0 / ProjMat[0][0], -2.0 / ProjMat[1][1]);\n        // The title sits around (gui.x / 2, 3): move it by (gui.x / 2 - 60, gui.y - 20).\n        gl_Position = ProjMat * ModelViewMat * vec4(Position.xy + vec2(gui.x / 2.0 - 60.0, gui.y - 20.0), Position.z, 1.0);\n    }\n#endif\n}\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t {text:\"BOTTOM RIGHT\",color:\"#FFFFF0\"}",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}

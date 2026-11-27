@@ -1,0 +1,37 @@
+{
+  "title": "`text.vsh` can turn marked glyphs around a point (30 degrees, moved to the middle of the screen) and `text.fsh` can cut them with a varying: only a band 40 GUI px wide is kept",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "void main() {\n",
+          "replace": "layout(location = 6) out float clipX;\n\nvoid main() {\n"
+        },
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n    clipX = 1e9;   // no cut, unless moved below (and in world text)\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c.b == 240) {\n        vec2 gui = vec2(2.0 / ProjMat[0][0], -2.0 / ProjMat[1][1]);\n        vec2 d = Position.xy - vec2(gui.x / 2.0, 7.0);\n        float a = radians(30.0);\n        vec2 r = vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));\n        clipX = r.x;\n        gl_Position = ProjMat * ModelViewMat * vec4(gui / 2.0 + r, Position.z, 1.0);\n    }\n#endif\n}\n"
+        }
+      ]
+    },
+    {
+      "path": "assets/minecraft/shaders/core/text.fsh",
+      "vanilla": "assets/minecraft/shaders/core/text.fsh",
+      "edits": [
+        {
+          "find": "void main() {\n",
+          "replace": "layout(location = 6) in float clipX;\n\nvoid main() {\n    if (abs(clipX) > 20.0 && clipX < 1e8) {\n        discard;\n    }\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t {text:\"TURNED AND CUT TEXT\",color:\"#FFFFF0\"}",
+      "bossbar set exp:t players @a"
+    ]
+  }
+}

@@ -28,4 +28,5 @@ Numbering:
 | 5x | post effects (in a test world, with screenshots), the main target's alpha, GUI vs world |
 | 6x | Improved Transparency (OIT), post-effect textures and targets, data from datapacks, exact terrain texels, light levels |
 | 7x | GUI positions and the item icon atlas, camera / world position / FOV, Nether lighting, a top-down map from terrain and its persistent memory |
-| 8x | the minimap's capture: light levels of faces inside blocks |
+| 8x | the minimap's capture: light levels of faces inside blocks; Sodium's region clock; GUI text in `core/text`: a payload in the color, marks in the glyph texture, the GUI size, `ModelViewMat`, moving and cutting glyphs, the shadow, a boss bar as carrier |
+| 9x | GUI text quads: corners by `gl_VertexIndex`, `flat` varyings |

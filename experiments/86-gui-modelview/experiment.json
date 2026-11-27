@@ -1,0 +1,24 @@
+{
+  "title": "In the GUI pass, `ModelViewMat` carries no view rotation: with the camera turned 45 degrees and tilted 30, its upper 3 x 3 is the identity (ROTATION green), and it has a translation (MOVE red: not zero)",
+  "expect": "pass",
+  "files": [
+    {
+      "path": "assets/minecraft/shaders/core/text.vsh",
+      "vanilla": "assets/minecraft/shaders/core/text.vsh",
+      "edits": [
+        {
+          "find": "    texCoord0 = UV0;\n}\n",
+          "replace": "    texCoord0 = UV0;\n#ifdef IS_GUI\n    ivec3 c = ivec3(round(Color.rgb * 255.0));\nif (c.b == 240) {\n        mat3 r = mat3(ModelViewMat) - mat3(1.0);\n        float er = 0.0;\n        for (int i = 0; i < 3; i++) er = max(er, max(abs(r[i].x), max(abs(r[i].y), abs(r[i].z))));\n        float et = max(abs(ModelViewMat[3].x), max(abs(ModelViewMat[3].y), abs(ModelViewMat[3].z)));\n        bool ok = c.r == 1 ? er < 1e-4 : et < 1e-4;\n        vertexColor = ok ? vec4(0.2, 1.0, 0.2, Color.a) : vec4(1.0, 0.2, 0.2, Color.a);\n    }\n#endif\n}\n"
+        }
+      ]
+    }
+  ],
+  "scene": {
+    "hud": true,
+    "commands": [
+      "bossbar add exp:t [{text:\"ROTATION \",color:\"#0100F0\"},{text:\"MOVE\",color:\"#0200F0\"}]",
+      "bossbar set exp:t players @a",
+      "tp @s 3 6 0 45 30"
+    ]
+  }
+}
