@@ -24,6 +24,7 @@ Checked on OpenGL and Vulkan, and on Vulkan with Sodium 0.9.2: the same, since S
 
 ## Limits
 
+- **The values here are fixed:** the scene writes the title once. A live HUD needs the server to rewrite it when a value changes, and the negative spaces with it, since `HP 9` is narrower than `HP 20`. A boss bar's title is resolved when it is set, not for each viewer, so per-player values need one boss bar per player.
 - **Every GUI text with these colors is moved,** the chat included: when the command that creates the boss bar echoes its title in the chat, those glyphs go to the anchors too, on top of the HUD. A server sending the title itself echoes nothing. Pick codes nothing else uses.
 - **No view direction:** the GUI pass's `ModelViewMat` has no rotation ([exp 86](../../experiments/86-gui-modelview/)). A compass or a turning map needs the direction from the server, in a color, or a post effect fed by a [particle bus](../particle-bus/).
 - **The widths must be computed the way the client does,** or the elements drift.

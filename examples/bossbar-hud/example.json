@@ -10977,7 +10977,7 @@
     "seed": 20261017,
     "hud": true,
     "commands": [
-      "tp @s ~ ~12 ~ 0 35",
+      "tp @s ~ ~ ~ 0 20",
       "bossbar add bhud:hud [{text:\"SCORE 12\",color:\"#0400C8\"},{text:\"fdcb\",font:\"bhud:space\"},{text:\"fcb\",font:\"bhud:space\"},{text:\"KILLS 3\",color:\"#0004C8\"},{text:\"edc\",font:\"bhud:space\"},{text:\"HP 20\",color:\"#0808C8\"}]",
       "bossbar set bhud:hud color pink",
       "bossbar set bhud:hud players @a",
